@@ -61,6 +61,9 @@ type Theme struct {
 	Strike   S
 	Kbd      S
 	Summary  S
+	Math     S
+	BadgeLbl S
+	Details  S
 
 	Alerts  map[string]Alert
 	Diagram Diagram
@@ -126,6 +129,9 @@ func Dark() Theme {
 		Strike:      S{Strike: true, Faint: true},
 		Kbd:         S{Fg: yellow, Bg: surface0, Bold: true},
 		Summary:     S{Fg: blue, Bold: true},
+		Math:        S{Fg: teal},
+		BadgeLbl:    S{Fg: "#cdd6f4", Bg: surface1},
+		Details:     S{Fg: surface1},
 		Alerts:      alerts(blue, green, mauve, yellow, red),
 		Diagram: Diagram{
 			Bg:       "#181825",
@@ -194,6 +200,9 @@ func Light() Theme {
 		Strike:      S{Strike: true, Faint: true},
 		Kbd:         S{Fg: peach, Bg: surface0, Bold: true},
 		Summary:     S{Fg: blue, Bold: true},
+		Math:        S{Fg: teal},
+		BadgeLbl:    S{Fg: "#4c4f69", Bg: surface0},
+		Details:     S{Fg: surface1},
 		Alerts:      alerts(blue, green, mauve, yellow, red),
 		Diagram: Diagram{
 			Bg:       "#e6e9ef",

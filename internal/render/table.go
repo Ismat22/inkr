@@ -26,7 +26,12 @@ func (r *renderer) table(t *east.Table, width int, base style.Style) []Line {
 		}
 		rows = append(rows, cells)
 	}
-	ncol := len(t.Alignments)
+	return r.renderTableGrid(rows, t.Alignments, header, width)
+}
+
+// renderTableGrid lays out and draws a box-drawing table from pre-rendered cell spans.
+func (r *renderer) renderTableGrid(rows [][][]Span, alignments []east.Alignment, header, width int) []Line {
+	ncol := len(alignments)
 	for _, row := range rows {
 		ncol = max(ncol, len(row))
 	}
@@ -83,8 +88,8 @@ func (r *renderer) table(t *east.Table, width int, base style.Style) []Line {
 					cl = wrapped[i][h]
 				}
 				align := east.AlignNone
-				if i < len(t.Alignments) {
-					align = t.Alignments[i]
+				if i < len(alignments) {
+					align = alignments[i]
 				}
 				switch align {
 				case east.AlignCenter:

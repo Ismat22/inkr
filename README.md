@@ -17,8 +17,13 @@ inkr https://github.com/owner/repo/blob/main/README.md
 - **GFM**: tables (aligned, wrapped to fit), task lists, strikethrough,
   autolinks, footnotes, and emoji shortcodes such as `:rocket:`
 - **GitHub alerts**: `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`
-- **README HTML**: `<p align="center">`, `<h1>`, `<img>` badges, `<details>`,
-  `<kbd>`, `<br>`
+- **README HTML**: `<p align="center">`, `<h1>`–`<h6>` (included in heading
+  jumps), HTML `<table>`, `<pre><code>`, `<blockquote>`, `<ol>`/`<ul>`/`<dl>`,
+  `<details>`/`<summary>`, `<kbd>`, `<sup>`/`<sub>`, `<br>`, `<picture>` dark/light
+  sources, `#gh-dark-mode-only` / `#gh-light-mode-only` images, and two-tone
+  colored `shields.io` / `badgen.net` badges
+- **Math**: display (`$$...$$`, ```` ```math ````) and inline (`$...$`) LaTeX
+  rendered with Unicode math symbols, fractions, roots, and scripts
 - **Code blocks** highlighted by [chroma](https://github.com/alecthomas/chroma)
   on a shaded panel with no side borders, so copy-paste stays clean
 - **Mermaid diagrams** rendered natively as Unicode art: flowcharts, sequence,

@@ -84,6 +84,24 @@ flowchart LR
     B -->|No| D[Code Panel]
 ```
 
+##### Math & HTML
+
+Inline math $\alpha^2 + \beta^2 = \gamma^2$ and H<sub>2</sub>O (price $5 to $10).
+
+$$
+\sum_{i=1}^{n} \frac{1}{i^2} = \frac{\pi^2}{6}
+$$
+
+<table>
+  <thead>
+    <tr><th>Element</th><th align="center">Support</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>HTML tables</td><td align="center"><b>Yes</b></td></tr>
+    <tr><td>Badges &amp; Math</td><td align="center"><b>Yes</b></td></tr>
+  </tbody>
+</table>
+
 ---
 
 <details>

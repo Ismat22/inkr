@@ -161,3 +161,127 @@ func TestMermaidRenderedAndWidthSafe(t *testing.T) {
 		t.Errorf("expected fallback code block for unsupported diagram:\n%s", strings.Join(fb, "\n"))
 	}
 }
+
+func TestHTMLTable(t *testing.T) {
+	md := `<table>
+  <thead>
+    <tr><th>Name</th><th align="center">Score</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><b>Alpha</b></td><td align="center">100</td></tr>
+    <tr><td>Beta</td><td align="center">95</td></tr>
+  </tbody>
+</table>`
+	lines := plain(t, md, 60)
+	for _, want := range []string{"┌", "├", "└", "│ Name", "Score", "Alpha", "100", "Beta"} {
+		if !contains(lines, want) {
+			t.Errorf("missing %q in:\n%s", want, strings.Join(lines, "\n"))
+		}
+	}
+}
+
+func TestHTMLPreQuoteListsAndScripts(t *testing.T) {
+	md := `<pre><code class="language-go">func hi() {
+    println("ok")
+}</code></pre>
+
+<blockquote>Quoted HTML text</blockquote>
+
+<ol>
+  <li>First</li>
+  <li>Second</li>
+</ol>
+
+<dl>
+  <dt>Term</dt>
+  <dd>Definition here</dd>
+</dl>
+
+Water is H<sub>2</sub>O and E = mc<sup>2</sup>.
+`
+	lines := plain(t, md, 60)
+	for _, want := range []string{
+		"go", `    println("ok")`,
+		"│ Quoted HTML text",
+		"1. First", "2. Second",
+		"Term", "  Definition here",
+		"H₂O", "mc²",
+	} {
+		if !contains(lines, want) {
+			t.Errorf("missing %q in:\n%s", want, strings.Join(lines, "\n"))
+		}
+	}
+}
+
+func TestThemeAwareImagesAndBadges(t *testing.T) {
+	md := `![Dark Logo](logo-dark.png#gh-dark-mode-only)
+![Light Logo](logo-light.png#gh-light-mode-only)
+
+<a href="https://ci.example.com"><img src="https://img.shields.io/badge/build-passing-green" alt="build"></a>
+`
+	darkDoc := Render([]byte(md), Options{Width: 60, Margin: 2, Theme: theme.Dark(),
+		Painter: style.Painter{Profile: termenv.TrueColor}})
+	if !contains(darkDoc.Plain, "Dark Logo") || contains(darkDoc.Plain, "Light Logo") {
+		t.Errorf("dark theme image filtering failed:\n%s", strings.Join(darkDoc.Plain, "\n"))
+	}
+	// Colored badge renders label and status as separate pills.
+	if !contains(darkDoc.Plain, "build") || !contains(darkDoc.Plain, "passing") {
+		t.Errorf("shields.io badge missing label/message:\n%s", strings.Join(darkDoc.Plain, "\n"))
+	}
+
+	lightDoc := Render([]byte(md), Options{Width: 60, Margin: 2, Theme: theme.Light(),
+		Painter: style.Painter{Profile: termenv.TrueColor}})
+	if !contains(lightDoc.Plain, "Light Logo") || contains(lightDoc.Plain, "Dark Logo") {
+		t.Errorf("light theme image filtering failed:\n%s", strings.Join(lightDoc.Plain, "\n"))
+	}
+}
+
+func TestPicturePrefersColorScheme(t *testing.T) {
+	md := `<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="banner-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="banner-light.png">
+  <img alt="Banner" src="banner-fallback.png">
+</picture>`
+	darkDoc := Render([]byte(md), Options{Width: 60, Margin: 2, Theme: theme.Dark(),
+		Painter: style.Painter{Profile: termenv.TrueColor, Hyperlinks: true}})
+	joined := strings.Join(darkDoc.Lines, "\n")
+	if !strings.Contains(joined, "banner-dark.png") {
+		t.Errorf("expected dark source link in OSC 8 output, got:\n%q", joined)
+	}
+}
+
+func TestMathBlocksAndInline(t *testing.T) {
+	md := `Inline math: $E = mc^2$ and $\alpha + \beta \le \infty$, costs $5 and $10.
+
+$$
+\sum_{i=1}^{n} \frac{1}{i^2} = \frac{\pi^2}{6}
+$$
+`
+	lines := plain(t, md, 60)
+	for _, want := range []string{
+		"E = mc²", "α + β ≤ ∞", "$5 and $10",
+		"math", "∑ᵢ₌₁ⁿ (1)/(i²) = (π²)/(6)",
+	} {
+		if !contains(lines, want) {
+			t.Errorf("missing %q in:\n%s", want, strings.Join(lines, "\n"))
+		}
+	}
+}
+
+func TestBOMCaseInsensitiveAlertAndHTMLHeadings(t *testing.T) {
+	md := "\xEF\xBB\xBF---\ntitle: bom\n---\n\n<h1 align=\"center\">HTML Title</h1>\n\n> [!note]\n> Lowercase alert.\n\n<details>\n<summary>More</summary>\n\nInside details.\n\n</details>\n"
+	doc := Render([]byte(md), Options{Width: 60, Margin: 2, Theme: theme.Dark(),
+		Painter: style.Painter{Profile: termenv.Ascii}})
+	if contains(doc.Plain, "title: bom") {
+		t.Error("front matter after UTF-8 BOM should be stripped")
+	}
+	if !contains(doc.Plain, "ℹ Note") || !contains(doc.Plain, "Lowercase alert.") {
+		t.Errorf("lowercase alert not rendered:\n%s", strings.Join(doc.Plain, "\n"))
+	}
+	if !contains(doc.Plain, "▾ More") || !contains(doc.Plain, "┆ Inside details.") {
+		t.Errorf("details block rail not rendered:\n%s", strings.Join(doc.Plain, "\n"))
+	}
+	if len(doc.Headings) != 1 || doc.Headings[0].Text != "HTML Title" {
+		t.Errorf("expected HTML heading to be reported, got %+v", doc.Headings)
+	}
+}

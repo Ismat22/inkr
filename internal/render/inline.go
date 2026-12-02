@@ -31,6 +31,7 @@ func (r *renderer) inlines(parent ast.Node, base style.Style) []Span {
 func (r *renderer) inline(n ast.Node, st style.Style, out *[]Span) {
 	add := func(text string, s style.Style) {
 		if text != "" {
+			text = r.applyScriptTransform(text)
 			*out = append(*out, Span{Text: text, Style: r.withHTML(s)})
 		}
 	}
@@ -42,7 +43,14 @@ func (r *renderer) inline(n ast.Node, st style.Style, out *[]Span) {
 
 	switch n := n.(type) {
 	case *ast.Text:
-		add(string(n.Segment.Value(r.src)), st)
+		raw := string(n.Segment.Value(r.src))
+		for _, part := range splitInlineMath(raw) {
+			if part.isMath {
+				add(part.text, st.Merge(r.th.Math))
+			} else {
+				add(part.text, st)
+			}
+		}
 		switch {
 		case n.HardLineBreak():
 			*out = append(*out, Span{Text: newline})
@@ -112,9 +120,15 @@ func (r *renderer) inline(n ast.Node, st style.Style, out *[]Span) {
 	}
 }
 
-// image renders an image as a small labelled chip. Inside a link (the
-// common README badge pattern) it inherits the link target.
+// image renders an image as a small labelled chip, or as a two-tone colored
+// badge for shields.io / badgen.net URLs. Inside a link it inherits the link target.
 func (r *renderer) image(alt, src string, st style.Style, out *[]Span) {
+	if r.shouldSkipThemeImage(src) {
+		return
+	}
+	if r.renderBadge(alt, src, st, out) {
+		return
+	}
 	if alt == "" {
 		alt = path.Base(src)
 	}

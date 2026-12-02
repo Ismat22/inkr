@@ -47,13 +47,16 @@ type Doc struct {
 func (d *Doc) String() string { return strings.Join(d.Lines, "\n") + "\n" }
 
 type renderer struct {
-	opt      Options
-	th       theme.Theme
-	src      []byte
-	depth    int // list nesting depth
-	center   int // open <div align="center"> blocks spanning Markdown
-	htmlTags []htmlElem
-	headings []Heading
+	opt             Options
+	th              theme.Theme
+	src             []byte
+	depth           int // list nesting depth
+	center          int // open <div align="center"> blocks spanning Markdown
+	details         int // open <details> blocks spanning Markdown
+	htmlTags        []htmlElem
+	pictureSrc      string
+	headings        []Heading
+	pendingHeadings []Heading
 }
 
 var frontMatter = regexp.MustCompile(`(?s)\A---\r?\n.*?\r?\n(---|\.\.\.)\r?\n`)
@@ -77,6 +80,7 @@ func Render(src []byte, opt Options) *Doc {
 	if opt.Margin < 0 {
 		opt.Margin = 0
 	}
+	src = bytes.TrimPrefix(src, []byte{0xEF, 0xBB, 0xBF})
 	src = frontMatter.ReplaceAll(src, nil)
 	src = bytes.ReplaceAll(src, []byte("\r\n"), []byte("\n"))
 
@@ -131,7 +135,13 @@ func (r *renderer) document(root ast.Node, width int) []Line {
 	var out []Line
 	for c := root.FirstChild(); c != nil; c = c.NextSibling() {
 		centered := r.center > 0
-		lines := r.block(c, width, style.Style{})
+		inDetails := r.details > 0
+		blockW := width
+		if inDetails && width > 12 {
+			blockW = width - 2
+		}
+		r.pendingHeadings = nil
+		lines := r.block(c, blockW, style.Style{})
 		if len(lines) == 0 {
 			continue
 		}
@@ -139,15 +149,24 @@ func (r *renderer) document(root ast.Node, width int) []Line {
 			switch c.(type) {
 			case *ast.Paragraph, *ast.Heading:
 				for i := range lines {
-					lines[i] = center(lines[i], width)
+					lines[i] = center(lines[i], blockW)
 				}
 			}
+		}
+		if inDetails {
+			bar := Line{{Text: "┆ ", Style: r.th.Details}}
+			lines = prefix(lines, bar, bar)
 		}
 		if len(out) > 0 {
 			out = append(out, Line{})
 		}
+		baseLine := len(out)
 		if h, ok := c.(*ast.Heading); ok {
-			r.headings = append(r.headings, Heading{Level: h.Level, Text: r.plainText(h), Line: len(out)})
+			r.headings = append(r.headings, Heading{Level: h.Level, Text: r.plainText(h), Line: baseLine})
+		}
+		for _, ph := range r.pendingHeadings {
+			ph.Line += baseLine
+			r.headings = append(r.headings, ph)
 		}
 		out = append(out, lines...)
 	}
@@ -177,6 +196,13 @@ func (r *renderer) block(n ast.Node, width int, base style.Style) []Line {
 		return r.heading(r.inlines(n, base.Merge(r.headingStyle(n.Level))), n.Level, width)
 
 	case *ast.Paragraph, *ast.TextBlock:
+		if p, ok := n.(*ast.Paragraph); ok {
+			if rawMath, isMath := extractDisplayMath(r.rawLines(p)); isMath {
+				if lines := r.mathBlock(rawMath, width); len(lines) > 0 {
+					return lines
+				}
+			}
+		}
 		spans := r.inlines(n, base)
 		if len(spans) == 0 {
 			return nil
@@ -196,6 +222,11 @@ func (r *renderer) block(n ast.Node, width int, base style.Style) []Line {
 		raw := r.rawLines(n)
 		if strings.EqualFold(lang, "mermaid") && !r.opt.NoMermaid {
 			if lines := r.mermaidBlock(raw, width); len(lines) > 0 {
+				return lines
+			}
+		}
+		if strings.EqualFold(lang, "math") {
+			if lines := r.mathBlock(raw, width); len(lines) > 0 {
 				return lines
 			}
 		}
@@ -280,7 +311,18 @@ func (r *renderer) heading(spans []Span, level, width int) []Line {
 	}
 }
 
-var alertRe = regexp.MustCompile(`^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]`)
+var alertRe = regexp.MustCompile(`(?i)^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]`)
+
+func extractDisplayMath(raw string) (string, bool) {
+	s := strings.TrimSpace(raw)
+	if len(s) >= 4 && strings.HasPrefix(s, "$$") && strings.HasSuffix(s, "$$") {
+		inner := strings.TrimSpace(s[2 : len(s)-2])
+		if inner != "" && !strings.Contains(inner, "$$") {
+			return inner, true
+		}
+	}
+	return "", false
+}
 
 func (r *renderer) blockquote(n *ast.Blockquote, width int, base style.Style) []Line {
 	var alert *theme.Alert
@@ -289,7 +331,7 @@ func (r *renderer) blockquote(n *ast.Blockquote, width int, base style.Style) []
 		seg := p.Lines().At(0)
 		first := seg.Value(r.src)
 		if m := alertRe.FindSubmatch(first); m != nil {
-			a := r.th.Alerts[string(m[1])]
+			a := r.th.Alerts[strings.ToUpper(string(m[1]))]
 			alert, marker = &a, string(bytes.TrimSpace(m[0]))
 		}
 	}
