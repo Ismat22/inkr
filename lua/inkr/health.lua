@@ -10,7 +10,8 @@ function M.check()
   local bin = require("inkr").binary()
   if not bin then
     vim.health.error("inkr binary not found", {
-      "Run `go build -o bin/inkr ./cmd/inkr` in the plugin directory",
+      "Run `:InkrBuild` inside Neovim",
+      "or `go build -o bin/ ./cmd/inkr` in the plugin directory",
       "or `go install ./cmd/inkr` and make sure it is on $PATH",
       "or set `cmd` in setup()",
     })

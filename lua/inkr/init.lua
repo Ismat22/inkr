@@ -35,7 +35,8 @@ function M.binary()
   if M.config.cmd then
     return vim.fn.executable(M.config.cmd) == 1 and M.config.cmd or nil
   end
-  local bundled = plugin_root() .. "/bin/inkr"
+  local ext = vim.fn.has("win32") == 1 and ".exe" or ""
+  local bundled = plugin_root() .. "/bin/inkr" .. ext
   if vim.fn.executable(bundled) == 1 then
     return bundled
   end
@@ -304,13 +305,36 @@ function M.close(win)
   end
 end
 
+--- Build or download the bundled `inkr` binary asynchronously.
+---@param cb? fun(ok: boolean)
+function M.build(cb)
+  notify("building inkr binary...")
+  require("inkr.build").run_async(function(ok, err)
+    if ok then
+      notify("inkr binary ready")
+    else
+      notify("build failed: " .. tostring(err), vim.log.levels.ERROR)
+    end
+    if cb then
+      cb(ok)
+    end
+  end)
+end
+
 --- Open a preview.
 ---@param arg string|nil file or directory; nil = current buffer or README
 ---@param layout string|nil overrides config.layout
 function M.open(arg, layout)
   if not M.binary() then
-    notify("binary not found — run `go build -o bin/inkr ./cmd/inkr` in the plugin dir, "
-      .. "or `go install`, or set `cmd`", vim.log.levels.ERROR)
+    if M.config.cmd then
+      notify("configured cmd not executable: " .. M.config.cmd, vim.log.levels.ERROR)
+      return
+    end
+    M.build(function(ok)
+      if ok and M.binary() then
+        M.open(arg, layout)
+      end
+    end)
     return
   end
   local src = resolve_source(arg)

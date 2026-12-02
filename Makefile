@@ -1,7 +1,7 @@
 .PHONY: build install test demo clean
 
 build:
-	go build -o bin/inkr ./cmd/inkr
+	go build -o bin/ ./cmd/inkr
 
 install:
 	go install ./cmd/inkr

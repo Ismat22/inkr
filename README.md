@@ -86,13 +86,14 @@ shows the colored output in a terminal buffer (`nvim_open_term`), so the
 preview looks exactly like the CLI and stays a normal scrollable,
 searchable buffer.
 
-With [lazy.nvim](https://github.com/folke/lazy.nvim):
+With [lazy.nvim](https://github.com/folke/lazy.nvim) — no `build` option is
+needed; the repo's root `build.lua` automatically builds (or downloads a
+prebuilt release binary) on install and update:
 
 ```lua
 {
   "Ismat22/inkr", -- private: the machine needs GitHub access (SSH key or `gh auth login`)
-  build = "make build",
-  cmd = { "Inkr", "InkrSplit", "InkrFloat", "InkrTab", "InkrToggle" },
+  cmd = { "Inkr", "InkrSplit", "InkrFloat", "InkrTab", "InkrToggle", "InkrBuild" },
   keys = {
     { "<leader>mp", "<cmd>InkrToggle<cr>", desc = "Markdown preview (inkr)" },
     { "<leader>ms", "<cmd>InkrSplit<cr>", desc = "Markdown live split (inkr)" },
@@ -107,6 +108,7 @@ With [lazy.nvim](https://github.com/folke/lazy.nvim):
 | `:InkrSplit [path]` | live side-by-side preview that updates as you type |
 | `:InkrFloat [path]` / `:InkrTab [path]` | force a layout |
 | `:InkrToggle` | toggle the preview for the current buffer |
+| `:InkrBuild` | manually rebuild or download the `inkr` binary |
 
 In the preview, `q`/`<Esc>` closes it and `]]`/`[[` jump between headings.
 Run `:checkhealth inkr` to verify the setup.

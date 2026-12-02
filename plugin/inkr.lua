@@ -17,3 +17,7 @@ cmd("InkrTab", "tab", "Preview Markdown in a new tab")
 vim.api.nvim_create_user_command("InkrToggle", function()
   require("inkr").toggle()
 end, { desc = "Toggle the inkr preview for the current buffer" })
+
+vim.api.nvim_create_user_command("InkrBuild", function()
+  require("inkr").build()
+end, { desc = "Build or download the inkr binary" })
