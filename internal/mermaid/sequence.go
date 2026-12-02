@@ -2,6 +2,7 @@ package mermaid
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 )
 
@@ -532,6 +533,13 @@ func layoutSequence(parts []*seqParticipant, events []seqEvent, maxWidth int) *C
 	}
 
 	// 2. Draw control block frames.
+	type rectTintRegion struct {
+		x, y, w, h int
+		hex        string
+		depth      int
+	}
+	var rectTints []rectTintRegion
+
 	for _, bf := range finishedBlocks {
 		fx := bf.depth
 		fw := totalW - 2*bf.depth
@@ -540,6 +548,20 @@ func layoutSequence(parts []*seqParticipant, events []seqEvent, maxWidth int) *C
 		}
 		fh := bf.endY - bf.startY + 1
 		c.DrawBox(fx, bf.startY, fw, fh, boxDashed, KindSubgraph, false)
+
+		if bf.kind == "rect" {
+			if hex, rest, ok := parseRectColor(bf.text); ok {
+				if rest != "" {
+					c.WriteText(fx+2, bf.startY, truncateText(" "+rest+" ", fw-4), KindSubgraph)
+				}
+				c.TintBoxBorder(fx, bf.startY, fw, fh, hex)
+				rectTints = append(rectTints, rectTintRegion{
+					x: fx, y: bf.startY, w: fw, h: fh, hex: hex, depth: bf.depth,
+				})
+				continue
+			}
+		}
+
 		tag := "[" + bf.kind + "]"
 		if bf.text != "" {
 			tag = "[" + bf.kind + " " + bf.text + "]"
@@ -626,6 +648,15 @@ func layoutSequence(parts []*seqParticipant, events []seqEvent, maxWidth int) *C
 				c.WriteCentered(nx+2, d.y+1+li, nw-4, l, KindNote)
 			}
 		}
+	}
+
+	// 3.5. Apply `rect` background tints outer-to-inner so nested rects override
+	// outer ones without disturbing lifelines, messages, or notes.
+	sort.SliceStable(rectTints, func(i, j int) bool {
+		return rectTints[i].depth < rectTints[j].depth
+	})
+	for _, rt := range rectTints {
+		c.TintRect(rt.x, rt.y, rt.w, rt.h, rt.hex)
 	}
 
 	// 4. Draw top and bottom participant boxes cleanly on top.

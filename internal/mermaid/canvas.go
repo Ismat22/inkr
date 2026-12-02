@@ -46,6 +46,8 @@ func AccentKind(i int) Kind {
 type Cell struct {
 	Text         string
 	Kind         Kind
+	BgTint       string // optional "#rrggbb" source color for region tinting (e.g. sequence rect)
+	FgTint       string // optional "#rrggbb" source color for border/label tinting
 	Continuation bool
 	mask         uint8 // bitmask of box-drawing directions for automatic junction merging
 	lineStyle    uint8 // lineSolid, lineDotted, lineThick
@@ -376,6 +378,58 @@ func (c *Canvas) DrawBox(x, y, w, h int, bc boxChars, k Kind, clearInterior bool
 	}
 }
 
+// TintRect applies a background tint color across [x, x+w) x [y, y+h) without
+// disturbing existing cell text or semantic kinds.
+func (c *Canvas) TintRect(x, y, w, h int, hex string) {
+	if w <= 0 || h <= 0 || hex == "" {
+		return
+	}
+	c.Ensure(x+w, y+h)
+	for dy := 0; dy < h; dy++ {
+		ry := y + dy
+		if ry < 0 {
+			continue
+		}
+		for dx := 0; dx < w; dx++ {
+			rx := x + dx
+			if rx < 0 {
+				continue
+			}
+			c.Cells[ry][rx].BgTint = hex
+		}
+	}
+}
+
+// TintBoxBorder applies a foreground tint color to the perimeter of [x, x+w) x [y, y+h).
+func (c *Canvas) TintBoxBorder(x, y, w, h int, hex string) {
+	if w < 2 || h < 2 || hex == "" {
+		return
+	}
+	c.Ensure(x+w, y+h)
+	for dx := 0; dx < w; dx++ {
+		if x+dx >= 0 {
+			if y >= 0 {
+				c.Cells[y][x+dx].FgTint = hex
+			}
+			if y+h-1 >= 0 {
+				c.Cells[y+h-1][x+dx].FgTint = hex
+			}
+		}
+	}
+	for dy := 1; dy < h-1; dy++ {
+		ry := y + dy
+		if ry < 0 {
+			continue
+		}
+		if x >= 0 {
+			c.Cells[ry][x].FgTint = hex
+		}
+		if x+w-1 >= 0 {
+			c.Cells[ry][x+w-1].FgTint = hex
+		}
+	}
+}
+
 // Trim removes empty outer margins (blank rows and blank left/right columns).
 func (c *Canvas) Trim() *Canvas {
 	if c.Height == 0 || c.Width == 0 {
@@ -386,7 +440,7 @@ func (c *Canvas) Trim() *Canvas {
 	for y := 0; y < c.Height; y++ {
 		for x := 0; x < c.Width; x++ {
 			cell := c.Cells[y][x]
-			if cell.Continuation || (cell.Text != "" && cell.Text != " ") {
+			if cell.Continuation || (cell.Text != "" && cell.Text != " ") || cell.BgTint != "" {
 				if y < minY {
 					minY = y
 				}

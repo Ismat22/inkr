@@ -1,6 +1,9 @@
 package render
 
 import (
+	"fmt"
+	"math"
+	"strconv"
 	"strings"
 
 	"github.com/Ismat22/inkr/internal/mermaid"
@@ -89,6 +92,12 @@ func (r *renderer) canvasRowToSpans(cells []mermaid.Cell, maxW int, base style.S
 			break
 		}
 		st := r.diagramStyle(c.Kind, base)
+		if c.BgTint != "" {
+			st.Bg = tintDiagramBg(base.Bg, c.BgTint)
+		}
+		if c.FgTint != "" {
+			st.Fg = tintDiagramFg(base.Bg, c.FgTint)
+		}
 		if len(out) > 0 && out[len(out)-1].Style == st {
 			out[len(out)-1].Text += txt
 		} else {
@@ -132,4 +141,148 @@ func (r *renderer) diagramStyle(k mermaid.Kind, base style.Style) style.Style {
 	default:
 		return base
 	}
+}
+
+// tintDiagramBg adapts an arbitrary Mermaid `rect` hex color (often a light-mode
+// pastel such as rgb(238, 250, 240)) into a subtle background tint that preserves
+// the hue while keeping foreground text readable on both dark and light themes.
+func tintDiagramBg(baseBg, tintHex string) string {
+	tr, tg, tb, ok := parseHexRGB(tintHex)
+	if !ok {
+		return baseBg
+	}
+	br, bg, bb, baseOK := parseHexRGB(baseBg)
+	dark := true
+	baseL := 0.12
+	if baseOK {
+		_, _, baseL = rgbToHSL(br, bg, bb)
+		dark = baseL < 0.5
+	}
+
+	h, s, _ := rgbToHSL(tr, tg, tb)
+	if dark {
+		if s > 0.35 {
+			s = 0.35
+		}
+		l := math.Max(baseL+0.05, 0.16)
+		if l > 0.20 {
+			l = 0.20
+		}
+		r, g, b := hslToRGB(h, s, l)
+		return fmt.Sprintf("#%02x%02x%02x", r, g, b)
+	}
+
+	if s > 0.50 {
+		s = 0.50
+	}
+	r, g, b := hslToRGB(h, s, 0.88)
+	return fmt.Sprintf("#%02x%02x%02x", r, g, b)
+}
+
+// tintDiagramFg derives a readable border/frame foreground color from a Mermaid
+// `rect` hex color for the active dark or light diagram background.
+func tintDiagramFg(baseBg, tintHex string) string {
+	tr, tg, tb, ok := parseHexRGB(tintHex)
+	if !ok {
+		return ""
+	}
+	dark := true
+	if br, bg, bb, baseOK := parseHexRGB(baseBg); baseOK {
+		_, _, baseL := rgbToHSL(br, bg, bb)
+		dark = baseL < 0.5
+	}
+
+	h, s, _ := rgbToHSL(tr, tg, tb)
+	if dark {
+		if s > 0.45 {
+			s = 0.45
+		}
+		r, g, b := hslToRGB(h, s, 0.55)
+		return fmt.Sprintf("#%02x%02x%02x", r, g, b)
+	}
+
+	if s > 0.50 {
+		s = 0.50
+	}
+	r, g, b := hslToRGB(h, s, 0.42)
+	return fmt.Sprintf("#%02x%02x%02x", r, g, b)
+}
+
+func parseHexRGB(hex string) (uint8, uint8, uint8, bool) {
+	hex = strings.TrimPrefix(strings.TrimSpace(hex), "#")
+	if len(hex) != 6 {
+		return 0, 0, 0, false
+	}
+	v, err := strconv.ParseUint(hex, 16, 32)
+	if err != nil {
+		return 0, 0, 0, false
+	}
+	return uint8(v >> 16), uint8((v >> 8) & 0xff), uint8(v & 0xff), true
+}
+
+func rgbToHSL(r, g, b uint8) (h, s, l float64) {
+	rf := float64(r) / 255
+	gf := float64(g) / 255
+	bf := float64(b) / 255
+	maxV := math.Max(rf, math.Max(gf, bf))
+	minV := math.Min(rf, math.Min(gf, bf))
+	l = (maxV + minV) / 2
+	d := maxV - minV
+	if d == 0 {
+		return 0, 0, l
+	}
+	if l > 0.5 {
+		s = d / (2 - maxV - minV)
+	} else {
+		s = d / (maxV + minV)
+	}
+	switch maxV {
+	case rf:
+		h = (gf - bf) / d
+		if gf < bf {
+			h += 6
+		}
+	case gf:
+		h = (bf-rf)/d + 2
+	default:
+		h = (rf-gf)/d + 4
+	}
+	h /= 6
+	return h, s, l
+}
+
+func hslToRGB(h, s, l float64) (uint8, uint8, uint8) {
+	if s == 0 {
+		v := uint8(math.Round(l * 255))
+		return v, v, v
+	}
+	var q float64
+	if l < 0.5 {
+		q = l * (1 + s)
+	} else {
+		q = l + s - l*s
+	}
+	p := 2*l - q
+	hue := func(t float64) float64 {
+		if t < 0 {
+			t++
+		}
+		if t > 1 {
+			t--
+		}
+		switch {
+		case t < 1.0/6.0:
+			return p + (q-p)*6*t
+		case t < 0.5:
+			return q
+		case t < 2.0/3.0:
+			return p + (q-p)*(2.0/3.0-t)*6
+		default:
+			return p
+		}
+	}
+	r := uint8(math.Round(hue(h+1.0/3.0) * 255))
+	g := uint8(math.Round(hue(h) * 255))
+	b := uint8(math.Round(hue(h-1.0/3.0) * 255))
+	return r, g, b
 }
