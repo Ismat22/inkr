@@ -43,6 +43,7 @@ Flags:
   -p, --pager MODE      auto | always | never (default auto)
       --no-urls         don't print link targets after link text
       --no-hyperlinks   don't emit OSC 8 clickable links
+      --no-mermaid      render mermaid blocks as plain code instead of diagrams
   -v, --version         print version
 
 Pager keys: j/k scroll, d/u half page, f/b page, g/G top/bottom,
@@ -50,11 +51,11 @@ Pager keys: j/k scroll, d/u half page, f/b page, g/G top/bottom,
 `
 
 type config struct {
-	width, margin              int
-	theme, codeTheme           string
-	color, pager               string
-	noURLs, noLinks, showVersn bool
-	emitHeadings               bool
+	width, margin                         int
+	theme, codeTheme                      string
+	color, pager                          string
+	noURLs, noLinks, noMermaid, showVersn bool
+	emitHeadings                          bool
 }
 
 func main() {
@@ -88,6 +89,7 @@ func parseArgs(args []string) (config, []string, error) {
 	fs.StringVar(&c.color, "color", "auto", "")
 	fs.BoolVar(&c.noURLs, "no-urls", false, "")
 	fs.BoolVar(&c.noLinks, "no-hyperlinks", false, "")
+	fs.BoolVar(&c.noMermaid, "no-mermaid", false, "")
 	fs.BoolVar(&c.emitHeadings, "emit-headings", false, "") // JSON on stderr, for editor plugins
 
 	// Allow flags before and after the positional argument.
@@ -183,10 +185,11 @@ func run() error {
 	}
 
 	opts := render.Options{
-		Margin:   c.margin,
-		Theme:    th,
-		Painter:  style.Painter{Profile: profile, Hyperlinks: !c.noLinks},
-		ShowURLs: !c.noURLs,
+		Margin:    c.margin,
+		Theme:     th,
+		Painter:   style.Painter{Profile: profile, Hyperlinks: !c.noLinks},
+		ShowURLs:  !c.noURLs,
+		NoMermaid: c.noMermaid,
 	}
 	renderAt := func(w int) *render.Doc {
 		o := opts

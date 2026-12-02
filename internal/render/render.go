@@ -21,11 +21,12 @@ import (
 
 // Options controls rendering.
 type Options struct {
-	Width    int // total width in cells, including margins
-	Margin   int // blank cells on the left (and reserved on the right)
-	Theme    theme.Theme
-	Painter  style.Painter
-	ShowURLs bool // print link targets after link text
+	Width     int // total width in cells, including margins
+	Margin    int // blank cells on the left (and reserved on the right)
+	Theme     theme.Theme
+	Painter   style.Painter
+	ShowURLs  bool // print link targets after link text
+	NoMermaid bool // render mermaid fences as raw code instead of diagrams
 }
 
 // Heading is a rendered heading and the output line it starts on.
@@ -192,7 +193,13 @@ func (r *renderer) block(n ast.Node, width int, base style.Style) []Line {
 				lang = strings.Trim(f[0], "{}.")
 			}
 		}
-		return r.codeBlock(lang, r.rawLines(n), width)
+		raw := r.rawLines(n)
+		if strings.EqualFold(lang, "mermaid") && !r.opt.NoMermaid {
+			if lines := r.mermaidBlock(raw, width); len(lines) > 0 {
+				return lines
+			}
+		}
+		return r.codeBlock(lang, raw, width)
 
 	case *ast.CodeBlock:
 		return r.codeBlock("", r.rawLines(n), width)

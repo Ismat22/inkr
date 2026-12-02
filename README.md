@@ -21,6 +21,9 @@ inkr https://github.com/owner/repo/blob/main/README.md
   `<kbd>`, `<br>`
 - **Code blocks** highlighted by [chroma](https://github.com/alecthomas/chroma)
   on a shaded panel with no side borders, so copy-paste stays clean
+- **Mermaid diagrams** rendered natively as Unicode art: flowcharts, sequence,
+  state, class, ER, pie charts, and git graphs (with automatic reflow for narrow
+  terminals and code-block fallback for unsupported types)
 - **Clickable links** via OSC 8, with the URL shown as text too
 - **Dark and light themes** (Catppuccin), auto-detected from the terminal
 - **Built-in pager** that re-wraps on resize, with search and heading jumps
@@ -56,6 +59,7 @@ make build                   # builds ./bin/inkr (used by the Neovim plugin)
 | `-p, --pager MODE` | `auto` | `auto` pages when output is taller than the screen |
 | `--no-urls` | | hide link targets |
 | `--no-hyperlinks` | | disable OSC 8 links |
+| `--no-mermaid` | | render mermaid blocks as plain code |
 
 ### Pager keys
 
@@ -133,6 +137,7 @@ Layout:
 ```text
 cmd/inkr/          CLI entry point
 internal/render/   Markdown AST → styled lines (goldmark + chroma)
+internal/mermaid/  Mermaid parser & Unicode diagram renderer
 internal/pager/    full-screen pager (bubbletea)
 internal/theme/    dark / light palettes
 internal/style/    styles → ANSI escape sequences (termenv)

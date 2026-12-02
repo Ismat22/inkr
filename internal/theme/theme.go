@@ -12,6 +12,22 @@ type Alert struct {
 	Color string
 }
 
+// Diagram holds styles for rendered Mermaid diagrams.
+type Diagram struct {
+	Bg       string
+	Box      S
+	Decision S
+	Text     S
+	Header   S
+	Muted    S
+	Edge     S
+	Arrow    S
+	Label    S
+	Subgraph S
+	Note     S
+	Accents  [6]S
+}
+
 // Theme maps every Markdown element to a style.
 type Theme struct {
 	Name string
@@ -46,7 +62,8 @@ type Theme struct {
 	Kbd      S
 	Summary  S
 
-	Alerts map[string]Alert
+	Alerts  map[string]Alert
+	Diagram Diagram
 }
 
 func alerts(note, tip, important, warning, caution string) map[string]Alert {
@@ -110,6 +127,20 @@ func Dark() Theme {
 		Kbd:         S{Fg: yellow, Bg: surface0, Bold: true},
 		Summary:     S{Fg: blue, Bold: true},
 		Alerts:      alerts(blue, green, mauve, yellow, red),
+		Diagram: Diagram{
+			Bg:       "#181825",
+			Box:      S{Fg: blue},
+			Decision: S{Fg: yellow},
+			Text:     S{Fg: "#cdd6f4"},
+			Header:   S{Fg: mauve, Bold: true},
+			Muted:    S{Fg: overlay1},
+			Edge:     S{Fg: surface1},
+			Arrow:    S{Fg: teal, Bold: true},
+			Label:    S{Fg: peach, Italic: true},
+			Subgraph: S{Fg: overlay1},
+			Note:     S{Fg: yellow, Italic: true},
+			Accents:  [6]S{{Fg: blue}, {Fg: green}, {Fg: mauve}, {Fg: peach}, {Fg: pink}, {Fg: teal}},
+		},
 	}
 }
 
@@ -164,6 +195,20 @@ func Light() Theme {
 		Kbd:         S{Fg: peach, Bg: surface0, Bold: true},
 		Summary:     S{Fg: blue, Bold: true},
 		Alerts:      alerts(blue, green, mauve, yellow, red),
+		Diagram: Diagram{
+			Bg:       "#e6e9ef",
+			Box:      S{Fg: blue},
+			Decision: S{Fg: yellow},
+			Text:     S{Fg: "#4c4f69"},
+			Header:   S{Fg: mauve, Bold: true},
+			Muted:    S{Fg: overlay1},
+			Edge:     S{Fg: overlay1},
+			Arrow:    S{Fg: teal, Bold: true},
+			Label:    S{Fg: peach, Italic: true},
+			Subgraph: S{Fg: overlay1},
+			Note:     S{Fg: yellow, Italic: true},
+			Accents:  [6]S{{Fg: blue}, {Fg: green}, {Fg: mauve}, {Fg: peach}, {Fg: pink}, {Fg: teal}},
+		},
 	}
 }
 

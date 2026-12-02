@@ -75,6 +75,15 @@ func main() {
 | Wrapping | ✅ | long cells are wrapped when the table is wider than the terminal |
 | Emoji 🎉 | ⚠️ | wide chars |
 
+##### Diagram
+
+```mermaid
+flowchart LR
+    A[Markdown] --> B{Mermaid?}
+    B -->|Yes| C[Unicode Diagram]
+    B -->|No| D[Code Panel]
+```
+
 ---
 
 <details>

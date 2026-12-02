@@ -132,3 +132,32 @@ func TestAllocate(t *testing.T) {
 		t.Fatalf("allocate = %v", got)
 	}
 }
+
+func TestMermaidRenderedAndWidthSafe(t *testing.T) {
+	md := "```mermaid\nflowchart LR\n  A[Markdown] --> B[Renderer] --> C[Terminal]\n```\n"
+	lines := plain(t, md, 80)
+	for _, want := range []string{"mermaid", "Markdown", "Renderer", "Terminal", "┌", "▶"} {
+		if !contains(lines, want) {
+			t.Errorf("missing %q in:\n%s", want, strings.Join(lines, "\n"))
+		}
+	}
+
+	// Ensure NoMermaid falls back to raw code block.
+	doc := Render([]byte(md), Options{
+		Width:     80,
+		Margin:    2,
+		Theme:     theme.Dark(),
+		Painter:   style.Painter{Profile: termenv.Ascii},
+		NoMermaid: true,
+	})
+	if !contains(doc.Lines, "flowchart LR") {
+		t.Errorf("expected raw source when NoMermaid=true:\n%s", strings.Join(doc.Lines, "\n"))
+	}
+
+	// Unsupported mermaid diagram falls back cleanly to raw code block.
+	bad := "```mermaid\nsankey-beta\n  A,B,10\n```\n"
+	fb := plain(t, bad, 80)
+	if !contains(fb, "sankey-beta") {
+		t.Errorf("expected fallback code block for unsupported diagram:\n%s", strings.Join(fb, "\n"))
+	}
+}
